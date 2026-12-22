@@ -1,0 +1,38 @@
+{
+  "name": "leftrunning",
+  "version": "0.1.0",
+  "description": "Find the dev servers you forgot to stop, see why they look forgotten, and get your memory back.",
+  "type": "module",
+  "bin": {
+    "leftrunning": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.tr.md"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "dev": "node src/cli.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "keywords": [
+    "localhost",
+    "port",
+    "dev-server",
+    "cleanup",
+    "memory",
+    "orphan",
+    "process",
+    "cli"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

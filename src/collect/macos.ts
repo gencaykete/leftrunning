@@ -1,0 +1,91 @@
+import { basename } from "node:path";
+import type { Proc, Snapshot } from "../types.ts";
+import { addTo, pushTo, run } from "./exec.ts";
+
+/** ps etime: [[dd-]hh:]mm:ss */
+export function parseEtime(text: string): number {
+  const [clock = "", days = "0"] = text.trim().split("-").reverse();
+  const seconds = clock.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+  return (Number(days) * 86_400 + seconds) * 1000;
+}
+
+export function parsePs(output: string, now: number): { procs: Map<number, Proc>; uids: Map<number, number> } {
+  const procs = new Map<number, Proc>();
+  const uids = new Map<number, number>();
+  for (const line of output.split("\n")) {
+    const m = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/.exec(line);
+    if (!m) continue;
+    const pid = Number(m[1]);
+    const command = m[6]!.trim();
+    procs.set(pid, {
+      pid,
+      ppid: Number(m[2]),
+      name: basename(command.split(" ")[0] ?? ""),
+      command,
+      rssBytes: Number(m[4]) * 1024,
+      startedAt: now - parseEtime(m[5]!),
+    });
+    uids.set(pid, Number(m[3]));
+  }
+  return { procs, uids };
+}
+
+/** Parses `lsof -F pcnT`. */
+export function parseSockets(output: string) {
+  const listening = new Map<number, Set<number>>();
+  const established = new Map<number, number[]>();
+  const names = new Map<number, string>();
+  let pid = 0;
+  let address = "";
+  for (const line of output.split("\n")) {
+    const value = line.slice(1);
+    if (line[0] === "p") pid = Number(value);
+    else if (line[0] === "c") names.set(pid, value.replace(/\\x20/g, " "));
+    else if (line[0] === "n") address = value;
+    else if (line.startsWith("TST=")) {
+      const port = Number(/:(\d+)$/.exec(address.split("->")[0] ?? "")?.[1]);
+      if (!port) continue;
+      if (value === "ST=LISTEN") addTo(listening, pid, port);
+      else if (value === "ST=ESTABLISHED") pushTo(established, pid, port);
+    }
+  }
+  return { listening, established, names };
+}
+
+export function parseCwds(output: string): Map<number, string> {
+  const cwds = new Map<number, string>();
+  let pid = 0;
+  for (const line of output.split("\n")) {
+    if (line[0] === "p") pid = Number(line.slice(1));
+    else if (line[0] === "n") cwds.set(pid, line.slice(1));
+  }
+  return cwds;
+}
+
+export async function collectMacos(): Promise<Snapshot> {
+  const [ps, sockets, launchd] = await Promise.all([
+    run("ps", ["-axww", "-o", "pid=,ppid=,uid=,rss=,etime=,command="]),
+    run("lsof", ["-nP", "+c", "0", "-iTCP", "-F", "pcnT"]),
+    run("launchctl", ["list"]).catch(() => ""),
+  ]);
+  const takenAt = Date.now();
+  const { procs, uids } = parsePs(ps, takenAt);
+  const { listening, established, names } = parseSockets(sockets);
+  for (const [pid, name] of names) {
+    const proc = procs.get(pid);
+    if (proc) proc.name = name;
+  }
+  const cwds = listening.size
+    ? parseCwds(await run("lsof", ["-a", "-d", "cwd", "-p", [...listening.keys()].join(","), "-F", "pn"]))
+    : new Map<number, string>();
+  const uid = process.getuid!();
+  return {
+    takenAt,
+    procs,
+    own: new Set([...uids].filter(([, owner]) => owner === uid).map(([pid]) => pid)),
+    listening,
+    established,
+    cwds,
+    managed: new Set([...launchd.matchAll(/^(\d+)\t/gm)].map((m) => Number(m[1]))),
+  };
+}
