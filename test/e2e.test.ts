@@ -17,10 +17,11 @@ test("finds a real server, notices a visitor and a deleted folder, and stops it"
   const script = join(dir, "node_modules", "demo", "server.js");
   mkdirSync(join(dir, "node_modules", "demo"), { recursive: true });
   writeFileSync(join(dir, "package.json"), "{}");
-  writeFileSync(script, `const s = require("net").createServer(() => {}).listen(0, "127.0.0.1", () => console.log(s.address().port));`);
+  writeFileSync(script, `const s = require("net").createServer(() => {}).listen(0, "127.0.0.1", () => process.stdout.write(String(s.address().port)));`);
   const child = spawn(process.execPath, [script], { cwd: dir, stdio: ["ignore", "pipe", "inherit"] });
   try {
     const port = Number(String((await once(child.stdout, "data"))[0]));
+    assert.ok(port > 0, "server reported its port");
     const look = async () => {
       const snap = await collect();
       return { snap, server: analyze(snap, -1).find((s) => s.ports.includes(port)) };
