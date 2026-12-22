@@ -22,6 +22,8 @@ npx leftrunning --ui
 
 ![Gece bir bina: her sunucu bir pencere, unutulanların ışığı yanıyor, alttaki liste nedenini yazıyor ve durdurmayı öneriyor](demo/ui.png)
 
+<sub>Örnek projeler, açık kalma süreleri temsilidir.</sub>
+
 Her sunucu bir pencere, genişliği de kullandığı bellek. Işığı yananlar unutulmuş görünüyor; durdurduğunda ışığı söner.
 
 Sayfa yalnızca senin bilgisayarına açılır, tek kullanımlık bağlantı ister ve internetten hiçbir şey yüklemez. Sekmeyi kapattıktan birkaç dakika sonra kendiliğinden kapanır.
