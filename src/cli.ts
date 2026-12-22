@@ -6,8 +6,10 @@ import { analyze } from "./analyze.ts";
 import { collect } from "./collect/index.ts";
 import { clean, color, memory, rows } from "./format.ts";
 import { detectLang, messages, type Lang } from "./i18n.ts";
+import { openBrowser } from "./open.ts";
 import { pick } from "./picker.ts";
 import { stillSame, stop } from "./stop.ts";
+import { startUi } from "./ui.ts";
 
 async function main(): Promise<number> {
   let lang: Lang = detectLang(process.env);
@@ -15,6 +17,7 @@ async function main(): Promise<number> {
   try {
     options = parseArgs({
       options: {
+        ui: { type: "boolean" },
         list: { type: "boolean" },
         json: { type: "boolean" },
         lang: { type: "string" },
@@ -40,6 +43,17 @@ async function main(): Promise<number> {
   }
   if (options.version) {
     console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
+    return 0;
+  }
+
+  if (options.ui) {
+    const ui = await startUi(lang);
+    process.once("SIGINT", ui.close);
+    process.once("SIGTERM", ui.close);
+    console.log(t.uiOpen(ui.url));
+    openBrowser(ui.url);
+    await ui.closed;
+    console.log("\n" + t.uiClosed);
     return 0;
   }
 

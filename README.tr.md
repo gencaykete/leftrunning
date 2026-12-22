@@ -14,6 +14,18 @@ npx leftrunning
 
 Hiçbir sunucu senin yerine seçilmez, enter'a basmadan hiçbir şey durmaz.
 
+## Tarayıcıda
+
+```bash
+npx leftrunning --ui
+```
+
+![Gece bir bina: her sunucu bir pencere, unutulanların ışığı yanıyor, alttaki liste nedenini yazıyor ve durdurmayı öneriyor](demo/ui.png)
+
+Her sunucu bir pencere, genişliği de kullandığı bellek. Işığı yananlar unutulmuş görünüyor; durdurduğunda ışığı söner.
+
+Sayfa yalnızca senin bilgisayarına açılır, tek kullanımlık bağlantı ister ve internetten hiçbir şey yüklemez. Sekmeyi kapattıktan birkaç dakika sonra kendiliğinden kapanır.
+
 ## Nasıl karar veriyor?
 
 | İşaret | Ağırlık |
@@ -36,6 +48,7 @@ Durdurmadan önce her sürecin hâlâ listede gördüğün süreç olduğunu yen
 ## Seçenekler
 
 ```text
+--ui           listeyi tarayıcında açar
 --list         listeyi yazdırıp çıkar
 --json         listeyi JSON olarak yazdırıp çıkar
 --lang en|tr   dil (varsayılan: sistem dili)

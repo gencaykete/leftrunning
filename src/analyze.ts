@@ -8,7 +8,7 @@ export const FORGOTTEN_SCORE = 50;
 const RUNTIMES =
   /^(node|nodejs|bun|deno|python[\d.]*|ruby|php[\d.]*|java|dotnet|beam\.smp|next-server.*|vite|esbuild|workerd|hugo|caddy|uvicorn|gunicorn|puma.*|air)$/i;
 /** Things that stay up on purpose, and editor helpers. */
-const NOT_DEV = /(^|[\\/])(mysqld|mariadbd|postgres|mongod|redis-server|valkey-server|memcached|nginx|httpd)\b|php-fpm|PM2 v|God Daemon|[\\/]\.(vscode|cursor|windsurf)[^\\/]*[\\/]extensions[\\/]|\.app\/Contents\/(Resources|Frameworks)\//;
+const NOT_DEV = /(^|[\\/])(mysqld|mariadbd|postgres|mongod|redis-server|valkey-server|memcached|nginx|httpd)\b|php-fpm|leftrunning\S*"? .*--ui|PM2 v|God Daemon|[\\/]\.(vscode|cursor|windsurf)[^\\/]*[\\/]extensions[\\/]|\.app\/Contents\/(Resources|Frameworks)\//;
 const LAUNCHERS =
   /^(npm|npx|pnpm|yarn|bun|bunx) |^(\S*\/)?(ba|z|da)?sh -c |cmd(\.exe)?"? .*\/c |(npm|npx|pnpm|yarn)(-cli)?(\.c?js)?"? |nodemon|ts-node-dev|tsx[ "].*watch/i;
 
@@ -58,11 +58,11 @@ function treeOf(root: number, children: Map<number, number[]>): number[] {
  * Climbs from a listener through `npm run dev` -> `sh -c vite`, so that stopping it does not leave the wrapper behind.
  * Never climbs past a parent with other children: they may be unrelated servers.
  */
-function findRoot(proc: Proc, snap: Snapshot, children: Map<number, number[]>): Proc {
+function findRoot(proc: Proc, snap: Snapshot, children: Map<number, number[]>, selfPid: number): Proc {
   let root = proc;
   for (;;) {
     const parent = snap.procs.get(root.ppid);
-    if (!parent || parent.pid <= 1 || !snap.own.has(parent.pid)) return root;
+    if (!parent || parent.pid <= 1 || parent.pid === selfPid || !snap.own.has(parent.pid)) return root;
     const sameServer = snap.listening.has(parent.pid) && RUNTIMES.test(parent.name) && !NOT_DEV.test(parent.command);
     const wrapper = LAUNCHERS.test(parent.command) && children.get(parent.pid)?.length === 1;
     if (!sameServer && !wrapper) return root;
@@ -112,7 +112,7 @@ export function analyze(snap: Snapshot, selfPid = process.pid): Server[] {
   for (const pid of snap.listening.keys()) {
     const proc = snap.procs.get(pid);
     if (!proc || !snap.own.has(pid) || NOT_DEV.test(proc.command)) continue;
-    const root = findRoot(proc, snap, children);
+    const root = findRoot(proc, snap, children, selfPid);
     listenersByRoot.set(root.pid, [...(listenersByRoot.get(root.pid) ?? []), proc]);
   }
 

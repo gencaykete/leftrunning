@@ -55,6 +55,7 @@ test("databases, service managers, editors and our own process tree are never li
     [3, 1, "node /Users/a/.vscode/extensions/x/server.js", { port: 4000 }],
     [4, 1, "PM2 v5: God Daemon"], [5, 4, "node api.js", { port: 4001 }],
     [6, 1, "node service.js", { port: 4002 }],
+    [9, 1, "node /a/node_modules/.bin/leftrunning --ui", { port: 4004 }],
     [7, 1, "node wrapper.js", { port: 4003 }], [8, 7, "node leftrunning"],
   ]);
   snap.managed.add(6);

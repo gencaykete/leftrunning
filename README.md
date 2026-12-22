@@ -14,6 +14,18 @@ npx leftrunning
 
 Nothing is selected for you, and nothing stops until you press enter.
 
+## In your browser
+
+```bash
+npx leftrunning --ui
+```
+
+![A building at night: each server is a window, forgotten ones are lit, and a list below says why and offers to stop them](demo/ui.png)
+
+Every server is a window, as wide as the memory it uses. The lit ones look forgotten, and stopping one turns its light off.
+
+The page is served only to your own computer, needs a one-time link, and loads nothing from the internet. It quits by itself a few minutes after you close the tab.
+
 ## How it decides
 
 | Sign | Weight |
@@ -36,6 +48,7 @@ Before stopping anything it checks again that each process is still the one you 
 ## Options
 
 ```text
+--ui           open the list in your browser
 --list         print the list and exit
 --json         print the list as JSON and exit
 --lang en|tr   language (default: from your system)
