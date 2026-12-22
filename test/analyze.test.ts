@@ -21,7 +21,7 @@ after(() => rmSync(base, { recursive: true, force: true }));
 type Row = [pid: number, ppid: number, command: string, extra?: { port?: number; cwd?: string; name?: string; connected?: boolean }];
 function snapshot(rows: Row[], ageMs = 2 * HOUR): Snapshot {
   const takenAt = 1e12;
-  const s: Snapshot = { takenAt, procs: new Map(), own: new Set(), listening: new Map(), established: new Map(), cwds: new Map(), managed: new Set() };
+  const s: Snapshot = { takenAt, procs: new Map(), own: new Set(), listening: new Map(), established: new Map(), cwds: new Map(), cwdDeleted: new Set(), managed: new Set() };
   for (const [pid, ppid, command, x = {}] of rows) {
     const name = x.name ?? command.split(" ")[0]!.split("/").at(-1)!;
     s.procs.set(pid, { pid, ppid, name, command, rssBytes: 100, startedAt: takenAt - ageMs });

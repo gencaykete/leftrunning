@@ -43,6 +43,10 @@ test("finds a real server, notices a visitor and a deleted folder, and stops it"
     if (!windows) {
       rmSync(dir, { recursive: true });
       assert.deepEqual((await look()).server?.reasons, [{ kind: "gone" }]);
+      // A new folder with the same name, such as a recreated worktree, is not the one the server runs in.
+      mkdirSync(dir);
+      writeFileSync(join(dir, "package.json"), "{}");
+      assert.deepEqual((await look()).server?.reasons, [{ kind: "gone" }]);
     }
 
     const pids = stillSame(server, snap, await collect());

@@ -128,7 +128,7 @@ export function analyze(snap: Snapshot, selfPid = process.pid): Server[] {
     let project: Project | null = null;
     for (const { pid } of listeners) {
       const cwd = snap.cwds.get(pid) ?? pathFromCommand(commands);
-      project ??= cwd ? findProject(cwd) : null;
+      project ??= cwd ? findProject(cwd, undefined, snap.cwdDeleted.has(pid)) : null;
     }
     const cwdKnown = listeners.some((l) => snap.cwds.has(l.pid));
     const isRuntime = listeners.some((l) => RUNTIMES.test(l.name));

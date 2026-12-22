@@ -25,7 +25,7 @@ function nameOf(path: string, home: string): string {
 }
 
 /** Finds the project a directory belongs to, or null when it is not somewhere people keep projects. */
-export function findProject(cwd: string, home = homedir()): Project | null {
+export function findProject(cwd: string, home = homedir(), deleted = false): Project | null {
   if (cwd === home || dirname(cwd) === cwd) return null;
   if (SYSTEM.some((dir) => cwd === dir || cwd.startsWith(dir + "/"))) return null;
   if (cwd.startsWith(home + sep)) {
@@ -34,7 +34,7 @@ export function findProject(cwd: string, home = homedir()): Project | null {
     // Coding agents keep their worktrees in hidden folders.
     if (appData && !cwd.split(sep).includes("worktrees")) return null;
   }
-  if (!existsSync(cwd)) return { name: basename(cwd), path: cwd, gone: true };
+  if (deleted || !existsSync(cwd)) return { name: basename(cwd), path: cwd, gone: true };
   for (let dir = cwd; dir !== home && dirname(dir) !== dir; dir = dirname(dir)) {
     if (MARKERS.some((marker) => existsSync(join(dir, marker)))) return { name: nameOf(dir, home), path: dir, gone: false };
   }

@@ -49,7 +49,7 @@ export function parseWindows(json: string, takenAt: number, selfPid: number): Sn
     if (s.state === "Listen") addTo(listening, s.pid, s.port);
     else pushTo(established, s.pid, s.port);
   }
-  return { takenAt, procs, own, listening, established, cwds: new Map(), managed: new Set() };
+  return { takenAt, procs, own, listening, established, cwds: new Map(), cwdDeleted: new Set(), managed: new Set() };
 }
 
 export async function collectWindows(): Promise<Snapshot> {

@@ -26,7 +26,7 @@ test("lsof separates listeners from connections and ignores outgoing ports", () 
   assert.deepEqual(r.established.get(10), [3000]);
   assert.deepEqual(r.established.get(11), [50000]);
   assert.equal(r.names.get(11), "Code Helper");
-  assert.equal(parseCwds("p10\nfcwd\nn/Users/a/my app\n").get(10), "/Users/a/my app");
+  assert.deepEqual(parseCwds("p10\nfcwd\nD0x100000d\ni42\nn/Users/a/my app\n").get(10), { path: "/Users/a/my app", device: "0x100000d", inode: "42" });
 });
 
 test("/proc parsing", () => {

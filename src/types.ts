@@ -20,6 +20,8 @@ export interface Snapshot {
   established: Map<number, number[]>;
   /** pid -> working directory, where the platform exposes it */
   cwds: Map<number, string>;
+  /** Processes whose working directory was deleted, even if a new one now has the same path. */
+  cwdDeleted: Set<number>;
   /** Processes started by launchd or systemd, which would restart them. */
   managed: Set<number>;
 }

@@ -60,6 +60,7 @@ export async function collectLinux(root = "/proc"): Promise<Snapshot> {
   const listening = new Map<number, Set<number>>();
   const established = new Map<number, number[]>();
   const cwds = new Map<number, string>();
+  const cwdDeleted = new Set<number>();
 
   // Processes can exit while we read them, and other users' details are unreadable.
   await Promise.all(
@@ -91,7 +92,11 @@ export async function collectLinux(root = "/proc"): Promise<Snapshot> {
           if (socket?.listening) addTo(listening, pid, socket.port);
           else if (socket) pushTo(established, pid, socket.port);
         }
-        if (listening.has(pid)) cwds.set(pid, (await readlink(join(dir, "cwd"))).replace(/ \(deleted\)$/, ""));
+        if (listening.has(pid)) {
+          const cwd = await readlink(join(dir, "cwd"));
+          if (cwd.endsWith(" (deleted)")) cwdDeleted.add(pid);
+          cwds.set(pid, cwd.replace(/ \(deleted\)$/, ""));
+        }
       } catch {}
     }),
   );
@@ -102,5 +107,5 @@ export async function collectLinux(root = "/proc"): Promise<Snapshot> {
       if (await isServiceMain(pid, root)) managed.add(pid);
     }),
   );
-  return { takenAt, procs, own, listening, established, cwds, managed };
+  return { takenAt, procs, own, listening, established, cwds, cwdDeleted, managed };
 }

@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { basename } from "node:path";
 import type { Proc, Snapshot } from "../types.ts";
 import { addTo, pushTo, run } from "./exec.ts";
@@ -52,14 +53,36 @@ export function parseSockets(output: string) {
   return { listening, established, names };
 }
 
-export function parseCwds(output: string): Map<number, string> {
-  const cwds = new Map<number, string>();
-  let pid = 0;
+export interface Cwd {
+  path: string;
+  device: string;
+  inode: string;
+}
+
+/** Parses `lsof -d cwd -F pDin`. */
+export function parseCwds(output: string): Map<number, Cwd> {
+  const cwds = new Map<number, Cwd>();
+  let current: Cwd | undefined;
   for (const line of output.split("\n")) {
-    if (line[0] === "p") pid = Number(line.slice(1));
-    else if (line[0] === "n") cwds.set(pid, line.slice(1));
+    const value = line.slice(1);
+    if (line[0] === "p") cwds.set(Number(value), (current = { path: "", device: "", inode: "" }));
+    else if (!current) continue;
+    else if (line[0] === "D") current.device = value;
+    else if (line[0] === "i") current.inode = value;
+    else if (line[0] === "n") current.path = value;
   }
   return cwds;
+}
+
+/** lsof keeps reporting the old path after a folder is deleted, so compare identities to notice a replacement. */
+async function isDeleted(cwd: Cwd): Promise<boolean> {
+  try {
+    const now = await stat(cwd.path, { bigint: true });
+    // Only trust the inode on the same volume: some network file systems number files differently.
+    return Boolean(cwd.device && cwd.inode) && BigInt(cwd.device) === now.dev && BigInt(cwd.inode) !== now.ino;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ENOENT";
+  }
 }
 
 export async function collectMacos(): Promise<Snapshot> {
@@ -76,8 +99,14 @@ export async function collectMacos(): Promise<Snapshot> {
     if (proc) proc.name = name;
   }
   const cwds = listening.size
-    ? parseCwds(await run("lsof", ["-a", "-d", "cwd", "-p", [...listening.keys()].join(","), "-F", "pn"]))
-    : new Map<number, string>();
+    ? parseCwds(await run("lsof", ["-a", "-d", "cwd", "-p", [...listening.keys()].join(","), "-F", "pDin"]))
+    : new Map<number, Cwd>();
+  const cwdDeleted = new Set<number>();
+  await Promise.all(
+    [...cwds].map(async ([pid, cwd]) => {
+      if (await isDeleted(cwd)) cwdDeleted.add(pid);
+    }),
+  );
   const uid = process.getuid!();
   return {
     takenAt,
@@ -85,7 +114,8 @@ export async function collectMacos(): Promise<Snapshot> {
     own: new Set([...uids].filter(([, owner]) => owner === uid).map(([pid]) => pid)),
     listening,
     established,
-    cwds,
+    cwds: new Map([...cwds].map(([pid, cwd]) => [pid, cwd.path])),
+    cwdDeleted,
     managed: new Set([...launchd.matchAll(/^(\d+)\t/gm)].map((m) => Number(m[1]))),
   };
 }
