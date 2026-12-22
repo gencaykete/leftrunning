@@ -8,16 +8,9 @@
 npx leftrunning
 ```
 
-```text
-2 forgotten servers · 1.8 GB
+![leftrunning lists three forgotten dev servers, and stops them after they are selected](demo/demo.en.gif)
 
-❯ [x] :3000  old-blog  Next.js   4d  1.2 GB  orphaned · no git activity for 12d · up 4d
-  [ ] :5173  demo-app  Vite      2d  640 MB  folder deleted · up 2d
-  [ ] :8000  shop/api  Uvicorn   3h  210 MB  in use · 1 connection
-
-~/code/old-blog
-1 selected · 1.2 GB
-```
+<sub>Recorded with sample projects; their ages are staged. See [demo/](demo/).</sub>
 
 Nothing is selected for you, and nothing stops until you press enter.
 

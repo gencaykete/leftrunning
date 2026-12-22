@@ -8,16 +8,9 @@
 npx leftrunning
 ```
 
-```text
-2 unutulmuş sunucu · 1,8 GB
+![leftrunning unutulmuş üç sunucuyu listeliyor ve seçilince durduruyor](demo/demo.tr.gif)
 
-❯ [x] :3000  old-blog  Next.js   4g  1,2 GB  sahipsiz · 12g git hareketi yok · 4g açık
-  [ ] :5173  demo-app  Vite      2g  640 MB  klasörü silinmiş · 2g açık
-  [ ] :8000  shop/api  Uvicorn  3sa  210 MB  kullanımda · 1 bağlantı
-
-~/code/old-blog
-1 seçili · 1,2 GB
-```
+<sub>Örnek projelerle kaydedildi, açık kalma süreleri temsilidir. Bkz. [demo/](demo/).</sub>
 
 Hiçbir sunucu senin yerine seçilmez, enter'a basmadan hiçbir şey durmaz.
 
