@@ -1,6 +1,6 @@
 {
   "name": "leftrunning",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Find the dev servers you forgot to stop, see why they look forgotten, and get your memory back.",
   "type": "module",
   "bin": {
