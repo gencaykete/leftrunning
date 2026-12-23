@@ -73,7 +73,7 @@ test("stops a real server, but asks first when someone is connected", { timeout:
   const script = join(dir, "node_modules", "demo", "server.js");
   mkdirSync(join(dir, "node_modules", "demo"), { recursive: true });
   writeFileSync(join(dir, "package.json"), "{}");
-  writeFileSync(script, `const s = require("net").createServer((c) => c.on("error", () => {})).listen(0, "127.0.0.1", () => process.stdout.write(String(s.address().port)));`);
+  writeFileSync(script, `const s = require("net").createServer((c) => c.on("error", () => {}).write("hi")).listen(0, "127.0.0.1", () => process.stdout.write(String(s.address().port)));`);
   const child = spawn(process.execPath, [script], { cwd: dir, stdio: ["ignore", "pipe", "inherit"] });
   try {
     const port = Number(String((await once(child.stdout, "data"))[0]));
@@ -84,7 +84,8 @@ test("stops a real server, but asks first when someone is connected", { timeout:
 
     const socket = connect(port, "127.0.0.1");
     socket.on("error", () => {});
-    await once(socket, "connect");
+    // Not "connect": the system completes that before the server has accepted, and so owns, the connection.
+    await once(socket, "data");
     const refused = await (await post("/api/stop", { ids: [server.id] })).json();
     assert.deepEqual(refused.results, [{ id: server.id, result: "in-use" }]);
     assert.ok(isAlive(child.pid!));

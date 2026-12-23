@@ -17,7 +17,7 @@ test("finds a real server, notices a visitor and a deleted folder, and stops it"
   const script = join(dir, "node_modules", "demo", "server.js");
   mkdirSync(join(dir, "node_modules", "demo"), { recursive: true });
   writeFileSync(join(dir, "package.json"), "{}");
-  writeFileSync(script, `const s = require("net").createServer(() => {}).listen(0, "127.0.0.1", () => process.stdout.write(String(s.address().port)));`);
+  writeFileSync(script, `const s = require("net").createServer((c) => c.write("hi")).listen(0, "127.0.0.1", () => process.stdout.write(String(s.address().port)));`);
   const child = spawn(process.execPath, [script], { cwd: dir, stdio: ["ignore", "pipe", "inherit"] });
   try {
     const port = Number(String((await once(child.stdout, "data"))[0]));
@@ -37,7 +37,8 @@ test("finds a real server, notices a visitor and a deleted folder, and stops it"
     if (!windows) assert.equal(server.path, dir);
 
     const socket = connect(port, "127.0.0.1");
-    await once(socket, "connect");
+    // Not "connect": the system completes that before the server has accepted, and so owns, the connection.
+    await once(socket, "data");
     assert.equal((await look()).server?.status, "in-use");
     socket.destroy();
 
